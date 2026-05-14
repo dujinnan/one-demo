@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>王者荣耀 · 阵容攻略</title>
+<script src="wzry-data.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f0f1a;--card-bg:#1a1a2e;--card-border:#2a2a40;--text:#e0e0e0;--text-dim:#888;--accent:#ff6b35;--accent2:#e6b800;--accent3:#4ecdc4}
+body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.header{background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--card-border);position:sticky;top:0;z-index:100}
+.header h1{font-size:20px;font-weight:700;background:linear-gradient(90deg,#ff6b35,#e6b800);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .sub{color:var(--text-dim);font-size:11px;margin-top:2px}
+.header .badge{background:#2a2a40;padding:2px 10px;border-radius:10px;font-size:11px;color:var(--text-dim)}
+
+/* 搜索栏 */
+.search-bar{display:flex;gap:8px;padding:12px 16px;background:#1a1a2e;border-bottom:1px solid var(--card-border);flex-wrap:wrap}
+.search-bar input{flex:1;min-width:140px;padding:10px 14px;border-radius:10px;border:1px solid var(--card-border);background:var(--bg);color:var(--text);font-size:14px;outline:none}
+.search-bar input:focus{border-color:var(--accent)}
+.lane-filters{display:flex;gap:6px;flex-wrap:wrap}
+.lane-btn{padding:6px 14px;border-radius:20px;border:1px solid var(--card-border);background:transparent;color:var(--text-dim);cursor:pointer;font-size:13px;transition:all .2s}
+.lane-btn:hover{border-color:var(--accent);color:var(--text)}
+.lane-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.lane-btn.active-top{background:#e64234;border-color:#e64234;color:#fff}
+.lane-btn.active-jungle{background:#9b59b6;border-color:#9b59b6;color:#fff}
+.lane-btn.active-mid{background:#3498db;border-color:#3498db;color:#fff}
+.lane-btn.active-adc{background:#f1c40f;border-color:#f1c40f;color:#222}
+.lane-btn.active-support{background:#2ecc71;border-color:#2ecc71;color:#fff}
+
+/* 模式切换 */
+.mode-tabs{display:flex;background:#1a1a2e;border-bottom:1px solid var(--card-border)}
+.mode-tab{flex:1;padding:10px;text-align:center;cursor:pointer;color:var(--text-dim);font-size:14px;transition:all .2s;border-bottom:2px solid transparent}
+.mode-tab.active{color:var(--accent);border-bottom-color:var(--accent);background:rgba(255,107,53,.08)}
+.mode-tab:hover{color:var(--text)}
+
+/* 阵容网格 */
+.lineup-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;padding:12px 16px}
+.lineup-card{background:var(--card-bg);border-radius:12px;padding:16px;border:1px solid var(--card-border);cursor:pointer;transition:all .25s}
+.lineup-card:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 6px 20px rgba(255,107,53,.15)}
+.lineup-card .top{display:flex;justify-content:space-between;align-items:start;margin-bottom:8px}
+.lineup-card .name{font-size:16px;font-weight:600}
+.lineup-card .quality{font-size:20px;font-weight:800;padding:0 8px;border-radius:6px}
+.lineup-card .quality.S{color:#ff6b35}.lineup-card .quality.A{color:#e6b800}.lineup-card .quality.B{color:#4ecdc4}
+.lineup-card .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;margin-top:4px;background:rgba(255,107,53,.15);color:var(--accent)}
+.lineup-card .desc{font-size:13px;color:var(--text-dim);line-height:1.5;margin-bottom:10px}
+.lineup-preview{display:flex;gap:6px;flex-wrap:wrap}
+.lineup-preview .pos-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;position:relative}
+.pos-top{background:#e64234}.pos-jungle{background:#9b59b6}.pos-mid{background:#3498db}.pos-adc{background:#f1c40f;color:#222}.pos-support{background:#2ecc71}
+.lineup-preview .hero-avatar{width:32px;height:32px;border-radius:50%;background:#2a2a40;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text-dim)}
+.lineup-preview .hero-info{display:flex;align-items:center;gap:4px}
+.lineup-preview .heros{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.lineup-preview .hero-chip{background:#2a2a40;padding:2px 8px;border-radius:10px;font-size:11px;color:var(--text-dim)}
+
+/* 分页 */
+.pagination{display:flex;align-items:center;justify-content:center;gap:12px;padding:16px;color:var(--text-dim);font-size:13px}
+.pagination button{padding:8px 18px;border-radius:8px;border:1px solid var(--card-border);background:var(--card-bg);color:var(--text);cursor:pointer;transition:all .2s}
+.pagination button:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pagination button:disabled{opacity:.4;cursor:default}
+.pagination button:disabled:hover{background:var(--card-bg);color:var(--text);border-color:var(--card-border)}
+.refresh-btn{margin-left:16px;padding:8px 18px;border-radius:8px;border:1px solid var(--card-border);background:transparent;color:var(--text);cursor:pointer;transition:all .2s;font-size:13px}
+.refresh-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* 手动补全模式 */
+.hero-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px;padding:12px 16px;max-height:60vh;overflow-y:auto}
+.hero-item{background:var(--card-bg);border-radius:8px;padding:8px 4px;text-align:center;cursor:pointer;border:1px solid var(--card-border);transition:all .2s}
+.hero-item:hover{border-color:var(--accent)}
+.hero-item.selected{border-color:var(--accent);background:rgba(255,107,53,.15)}
+.hero-item .avatar{width:40px;height:40px;border-radius:50%;background:#2a2a40;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.hero-item .hname{font-size:11px;color:var(--text-dim)}
+.hero-item .hlane{font-size:9px;color:var(--text-dim);opacity:.6}
+
+/* 阵容详情弹窗 */
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card-bg);border-radius:16px;max-width:480px;width:100%;max-height:85vh;overflow-y:auto;padding:24px;position:relative}
+.modal .close{position:absolute;top:12px;right:16px;font-size:24px;cursor:pointer;color:var(--text-dim);background:none;border:none}
+.modal .title{font-size:20px;font-weight:700;margin-bottom:4px}
+.modal .title-q{font-size:14px;font-weight:600;margin-top:0}
+.modal .meta{color:var(--text-dim);font-size:13px;margin-bottom:16px}
+.modal .team{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.modal .slot{background:var(--bg);border-radius:10px;padding:12px;display:flex;align-items:center;gap:10px}
+.modal .slot-info{flex:1}
+.modal .slot-lane{font-size:11px;color:var(--text-dim)}
+.modal .slot-name{font-size:14px;font-weight:600}
+.modal .slot-spell{font-size:11px;color:var(--accent)}
+.modal .slot-eq{font-size:10px;color:var(--text-dim);line-height:1.4;margin-top:4px}
+.modal .section-title{font-size:14px;font-weight:600;margin:12px 0 8px;color:var(--accent)}
+.modal .guide{font-size:13px;color:var(--text-dim);line-height:1.6;background:var(--bg);border-radius:10px;padding:12px;margin-bottom:8px}
+
+/* 补全结果 */
+.result-section{display:none;padding:12px 16px}
+.result-section.show{display:block}
+.result-card{background:var(--card-bg);border-radius:12px;padding:16px;border:1px solid var(--card-border);margin-bottom:12px}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.result-hero{background:var(--bg);border-radius:8px;padding:10px;display:flex;align-items:center;gap:8px}
+.result-hero .rinfo{flex:1}
+.result-hero .rlane{font-size:11px;color:var(--text-dim)}
+.result-hero .rname{font-size:13px;font-weight:600}
+.result-hero .rspell{font-size:11px;color:var(--accent)}
+.auto-btn{padding:12px 24px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent),#e64234);color:#fff;font-size:15px;font-weight:600;cursor:pointer;width:100%;transition:all .2s;margin-top:8px}
+.auto-btn:hover{opacity:.9;transform:translateY(-1px)}
+
+/* 空状态 */
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-dim)}
+.empty-state .icon{font-size:48px;margin-bottom:12px;opacity:.4}
+.empty-state .text{font-size:14px}
+
+@media(max-width:480px){
+  .lineup-grid{grid-template-columns:1fr}
+  .modal .team{grid-template-columns:1fr}
+  .result-grid{grid-template-columns:1fr}
+  .hero-grid{grid-template-columns:repeat(auto-fill,minmax(50px,1fr))}
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <h1>🎮 王者阵容攻略</h1>
+    <div class="sub">基于官方数据 · 热门阵容推荐</div>
+  </div>
+  <div class="badge" id="heroCount"></div>
+</div>
+
+<div class="search-bar">
+  <input type="text" id="searchInput" placeholder="🔍 搜索英雄名字..." oninput="filterLineups()">
+  <div class="lane-filters" id="laneFilters">
+    <button class="lane-btn active active-top" data-lane="上单" onclick="toggleLaneFilter('上单')">🛡 上单</button>
+    <button class="lane-btn active active-jungle" data-lane="打野" onclick="toggleLaneFilter('打野')">🗡 打野</button>
+    <button class="lane-btn active active-mid" data-lane="中单" onclick="toggleLaneFilter('中单')">⚡ 中单</button>
+    <button class="lane-btn active active-adc" data-lane="射手" onclick="toggleLaneFilter('射手')">🏹 射手</button>
+    <button class="lane-btn active active-support" data-lane="辅助" onclick="toggleLaneFilter('辅助')">💊 辅助</button>
+  </div>
+</div>
+
+<div class="mode-tabs">
+  <div class="mode-tab active" onclick="switchMode('lineup')">📋 推荐阵容</div>
+  <div class="mode-tab" onclick="switchMode('pick')">✏️ 手动补全</div>
+</div>
+
+<!-- 推荐阵容模式 -->
+<div id="lineupMode">
+  <div id="lineupGrid" class="lineup-grid"></div>
+  <div class="pagination">
+    <button id="prevBtn" onclick="prevPage()">← 上一页</button>
+    <span id="pageInfo">1/1</span>
+    <button id="nextBtn" onclick="nextPage()">下一页 →</button>
+    <button class="refresh-btn" onclick="shuffleLineups()">🔄 换一批</button>
+  </div>
+</div>
+
+<!-- 手动补全模式 -->
+<div id="pickMode" style="display:none">
+  <div id="heroGrid" class="hero-grid"></div>
+  <div id="pickResult" class="result-section">
+    <div class="result-card">
+      <div id="autoResult" class="result-grid"></div>
+      <button class="auto-btn" onclick="autoComplete()">🤖 自动补全</button>
+    </div>
+  </div>
+</div>
+
+<!-- 阵容详情弹窗 -->
+<div id="detailModal" class="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <button class="close" onclick="closeModal()">✕</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+// ========== 状态 ==========
+let currentPage = 0;
+const PAGE_SIZE = 8;
+let filteredLineups = [];
+let activeLanes = ['上单','打野','中单','射手','辅助'];
+let pickHeroes = [null,null,null,null,null]; // 已选英雄
+let pickedHeroes = []; // 手动补全模式下选中的英雄id列表
+
+function init() {
+  document.getElementById('heroCount').textContent = HERO_DATA.length + '英雄';
+  renderHeroGrid();
+  shuffleLineups();
+}
+
+// ========== 推荐阵容模式 ==========
+function shuffleLineups() {
+  // 随机打乱阵容
+  let arr = [...LINEUP_DATA];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  applyFilters(arr);
+}
+
+function applyFilters(data) {
+  const query = document.getElementById('searchInput').value.trim();
+  
+  filteredLineups = data.filter(l => {
+    // 位置筛选
+    if (!activeLanes.length) return false;
+    // 阵容英雄位置匹配
+    let hasLane = false;
+    for (const lane of activeLanes) {
+      if (l.heroes[lane] !== undefined) {
+        hasLane = true;
+        break;
+      }
+    }
+    if (!hasLane) return false;
+    
+    // 搜索
+    if (query) {
+      const heroNames = Object.values(l.heroes).map(id => {
+        const h = HERO_DATA.find(x => x.id === id);
+        return h ? h.name : '';
+      });
+      if (!heroNames.some(n => n.includes(query))) return false;
+    }
+    return true;
+  });
+  
+  currentPage = 0;
+  renderLineups();
+}
+
+function filterLineups() {
+  applyFilters(LINEUP_DATA);
+}
+
+function toggleLaneFilter(lane) {
+  const idx = activeLanes.indexOf(lane);
+  if (idx >= 0) {
+    activeLanes.splice(idx, 1);
+  } else {
+    activeLanes.push(lane);
+  }
+  
+  document.querySelectorAll('#laneFilters .lane-btn').forEach(btn => {
+    const l = btn.dataset.lane;
+    if (activeLanes.includes(l)) {
+      btn.classList.add('active');
+    } else {
+      btn.classList.remove('active');
+    }
+  });
+  
+  filterLineups();
+}
+
+function renderLineups() {
+  const grid = document.getElementById('lineupGrid');
+  const totalPages = Math.ceil(filteredLineups.length / PAGE_SIZE);
+  const page = currentPage;
+  
+  if (filteredLineups.length === 0) {
+    grid.innerHTML = '<div class="empty-state"><div class="icon">😔</div><div class="text">没有匹配的阵容</div></div>';
+    document.getElementById('pageInfo').textContent = '0/0';
+    document.getElementById('prevBtn').disabled = true;
+    document.getElementById('nextBtn').disabled = true;
+    return;
+  }
+  
+  const start = page * PAGE_SIZE;
+  const pageItems = filteredLineups.slice(start, start + PAGE_SIZE);
+  
+  grid.innerHTML = pageItems.map(l => {
+    const heroNames = Object.entries(l.heroes).map(([lane, id]) => {
+      const h = HERO_DATA.find(x => x.id === id);
+      return { lane, name: h ? h.name : '未知' };
+    });
+    const qClass = l.quality;
+    return `<div class="lineup-card" onclick="showDetail('${l.id}')">
+      <div class="top">
+        <div><div class="name">${l.name}</div>
+        <span class="tag" style="background:rgba(255,107,53,.15);color:var(--accent)">${l.feature}</span>
+        <span class="tag" style="background:rgba(78,205,196,.15);color:#4ecdc4">${l.tag}</span></div>
+        <div class="quality ${qClass}">${qClass}</div>
+      </div>
+      <div class="desc">${l.desc}</div>
+      <div class="lineup-preview">
+        ${heroNames.map(h => {
+          const laneIcon = {'上单':'🛡','打野':'🗡','中单':'⚡','射手':'🏹','辅助':'💊'}[h.lane]||'';
+          const posClass = 'pos-' + h.lane;
+          return `<span class="hero-chip">${laneIcon} ${h.name}</span>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+  
+  document.getElementById('pageInfo').textContent = `${page + 1}/${totalPages}`;
+  document.getElementById('prevBtn').disabled = page <= 0;
+  document.getElementById('nextBtn').disabled = page >= totalPages - 1;
+}
+
+function prevPage() {
+  if (currentPage > 0) { currentPage--; renderLineups(); }
+}
+function nextPage() {
+  const totalPages = Math.ceil(filteredLineups.length / PAGE_SIZE);
+  if (currentPage < totalPages - 1) { currentPage++; renderLineups(); }
+}
+
+// ========== 阵容详情 ==========
+function showDetail(id) {
+  const l = LINEUP_DATA.find(x => x.id === id);
+  if (!l) return;
+  const modal = document.getElementById('modalContent');
+  
+  const heroRows = Object.entries(l.heroes).map(([lane, id]) => {
+    const h = HERO_DATA.find(x => x.id === id);
+    if (!h) return '';
+    const spell = l.spells[lane] || '闪现';
+    const equip = (l.eq[lane] || ['暂无推荐']).join(' → ');
+    const laneIcon = {'上单':'🛡','打野':'🗡','中单':'⚡','射手':'🏹','辅助':'💊'}[lane]||'';
+    const posClass = 'pos-' + lane;
+    return `<div class="slot">
+      <div class="pos-icon ${posClass}">${laneIcon}</div>
+      <div class="slot-info">
+        <div class="slot-lane">${lane}</div>
+        <div class="slot-name">${h.name}</div>
+        <div class="slot-spell">⚡ ${spell}</div>
+        <div class="slot-eq">装备: ${equip}</div>
+      </div>
+    </div>`;
+  }).join('');
+  
+  modal.innerHTML = `
+    <div class="title">${l.name}</div>
+    <div class="title-q" style="color:${QUALITY_COLORS[l.quality]}">${l.quality}级 · ${l.feature} · ${l.tag}</div>
+    <div class="meta">${l.desc}</div>
+    <div class="section-title">👥 阵容配置</div>
+    <div class="team">${heroRows}</div>
+    <div class="section-title">📖 运营思路</div>
+    <div class="guide">🔰 前期：${l.early}</div>
+    <div class="guide">⚡ 中期：${l.mid}</div>
+    <div class="guide">🏆 后期：${l.late}</div>
+  `;
+  
+  document.getElementById('detailModal').classList.add('show');
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('detailModal')) return;
+  document.getElementById('detailModal').classList.remove('show');
+}
+
+// ========== 手动补全模式 ==========
+function renderHeroGrid() {
+  const grid = document.getElementById('heroGrid');
+  grid.innerHTML = HERO_DATA.map(h => {
+    const laneStr = h.lanes.join('/');
+    const isSel = pickedHeroes.includes(h.id) ? 'selected' : '';
+    return `<div class="hero-item ${isSel}" onclick="togglePickHero(${h.id})">
+      <div class="avatar">${h.name[0]}</div>
+      <div class="hname">${h.name}</div>
+      <div class="hlane">${laneStr}</div>
+    </div>`;
+  }).join('');
+  
+  document.getElementById('pickResult').classList.remove('show');
+}
+
+function togglePickHero(id) {
+  const idx = pickedHeroes.indexOf(id);
+  if (idx >= 0) {
+    pickedHeroes.splice(idx, 1);
+  } else if (pickedHeroes.length < 4) {
+    pickedHeroes.push(id);
+  }
+  
+  // 更新选中状态
+  document.querySelectorAll('#heroGrid .hero-item').forEach(el => {
+    // 获取英雄id - 从onclick属性反推
+  });
+  renderHeroGrid();
+  
+  if (pickedHeroes.length > 0) {
+    document.getElementById('pickResult').classList.add('show');
+    showPicked();
+  } else {
+    document.getElementById('pickResult').classList.remove('show');
+  }
+}
+
+function showPicked() {
+  const result = document.getElementById('autoResult');
+  result.innerHTML = pickedHeroes.map(id => {
+    const h = HERO_DATA.find(x => x.id === id);
+    if (!h) return '';
+    return `<div class="result-hero">
+      <div class="avatar" style="width:32px;height:32px;border-radius:50%;background:#2a2a40;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0">${h.name[0]}</div>
+      <div class="rinfo">
+        <div class="rlane">${h.lanes.join('/')}</div>
+        <div class="rname">${h.name}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function autoComplete() {
+  if (pickedHeroes.length === 0) return;
+  
+  // 简单补全算法：找出未选位置，从未选英雄中选合适的
+  const selectedIds = new Set(pickedHeroes);
+  const selectedHeroes = pickedHeroes.map(id => HERO_DATA.find(h => h.id === id));
+  
+  // 统计已覆盖的位置
+  const coveredLanes = new Set();
+  selectedHeroes.forEach(h => {
+    if (h) h.lanes.forEach(l => coveredLanes.add(l));
+  });
+  
+  // 确定需要补的位置
+  const allLanes = ['上单','打野','中单','射手','辅助'];
+  const needLanes = allLanes.filter(l => !coveredLanes.has(l));
+  
+  if (needLanes.length === 0) {
+    // 已经覆盖所有位置
+    const result = document.getElementById('autoResult');
+    result.innerHTML = pickedHeroes.map(id => {
+      const h = HERO_DATA.find(x => x.id === id);
+      if (!h) return '';
+      return `<div class="result-hero">
+        <div class="avatar" style="width:32px;height:32px;border-radius:50%;background:#2a2a40;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0">${h.name[0]}</div>
+        <div class="rinfo">
+          <div class="rlane">${h.lanes.join('/')}</div>
+          <div class="rname">${h.name}</div>
+        </div>
+      </div>`;
+    }).join('');
+    return;
+  }
+  
+  // 为每个缺失位置选英雄
+  const result = document.getElementById('autoResult');
+  const all = [...pickedHeroes];
+  
+  for (const lane of needLanes) {
+    // 找适合该位置且没被选的英雄
+    const candidates = HERO_DATA.filter(h => 
+      !selectedIds.has(h.id) && h.lanes.includes(lane)
+    );
+    if (candidates.length > 0) {
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      all.push(pick.id);
+      selectedIds.add(pick.id);
+    }
+  }
+  
+  result.innerHTML = all.map(id => {
+    const h = HERO_DATA.find(x => x.id === id);
+    if (!h) return '';
+    const laneStr = h.lanes.join('/');
+    const isPre = pickedHeroes.includes(id);
+    return `<div class="result-hero" style="${isPre ? '' : 'border-left:3px solid var(--accent)'}">
+      <div class="avatar" style="width:32px;height:32px;border-radius:50%;background:#2a2a40;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0">${h.name[0]}</div>
+      <div class="rinfo">
+        <div class="rlane">${laneStr} ${isPre ? '' : '🤖 推荐'}</div>
+        <div class="rname">${h.name}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ========== 切换模式 ==========
+function switchMode(mode) {
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('lineupMode').style.display = 'none';
+  document.getElementById('pickMode').style.display = 'none';
+  
+  if (mode === 'lineup') {
+    document.querySelector('.mode-tab:nth-child(1)').classList.add('active');
+    document.getElementById('lineupMode').style.display = 'block';
+  } else {
+    document.querySelector('.mode-tab:nth-child(2)').classList.add('active');
+    document.getElementById('pickMode').style.display = 'block';
+  }
+}
+
+// ESC 关闭弹窗
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.getElementById('detailModal').classList.remove('show');
+  }
+});
+
+// 初始化
+init();
+</script>
+</body>
+</html>
